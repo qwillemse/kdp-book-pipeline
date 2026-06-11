@@ -8,6 +8,7 @@ import os
 import re
 import time
 from pathlib import Path
+from typing import Optional
 
 client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
 
@@ -50,15 +51,15 @@ Return ONLY valid JSON in this exact format:
 
     response = client.messages.create(
         model=OUTLINE_MODEL,
-        max_tokens=2000,
+        max_tokens=4000,
         messages=[{"role": "user", "content": prompt}]
     )
 
     raw = response.content[0].text.strip()
-    # Strip markdown code fences if present
-    raw = re.sub(r"^```(?:json)?\n?", "", raw)
-    raw = re.sub(r"\n?```$", "", raw)
-    data = json.loads(raw)
+    match = re.search(r'\{.*\}', raw, re.DOTALL)
+    if not match:
+        raise ValueError(f"No JSON found in outline response: {raw[:200]}")
+    data = json.loads(match.group())
     return data["chapters"]
 
 
@@ -74,7 +75,7 @@ def summarize_chapter(chapter_text: str, chapter_title: str) -> str:
     return response.content[0].text.strip()
 
 
-def generate_chapter(book: dict, chapter: dict, outline: list[dict], previous_summary: str | None) -> str:
+def generate_chapter(book: dict, chapter: dict, outline: list[dict], previous_summary: Optional[str]) -> str:
     outline_text = "\n".join(
         f"  Ch {c['number']}: {c['title']}" for c in outline
     )
@@ -114,39 +115,34 @@ Writing rules:
 
 
 def verify_chapter(chapter_text: str, chapter_title: str) -> dict:
-    """Returns {passed: bool, issues: list[str], cleaned_text: str}"""
-    prompt = f"""You are a quality reviewer for a practical how-to book chapter. Review this chapter strictly.
+    """Returns {passed: bool, issues: list[str], text: str}"""
+    prompt = f"""Review this book chapter for quality problems. Chapter: "{chapter_title}"
 
-Chapter title: "{chapter_title}"
+Look for:
+- Filler phrases ("it's important to note", "in conclusion", "as mentioned earlier", "needless to say")
+- Repetition: same point made twice in different words
+- Vague advice with no actionable specifics
+- Padding paragraphs that add length but no value
+- Over-use of "Additionally," / "Furthermore," / "Moreover,"
 
-Check for these problems and list any found:
-1. Filler phrases: "it's important to note", "in conclusion", "as mentioned earlier", "it goes without saying", "needless to say", "in this chapter"
-2. Repetition: same point made more than once in different words
-3. Vague advice with no actionable specifics (e.g. "try to be consistent" with no how)
-4. Padding: paragraphs that add length but no value
-5. Unnatural LLM patterns: lists of 3 that all start with the same word, over-use of "Additionally," "Furthermore,"
+First line of your response must be exactly PASS or FAIL.
+Then list any issues found, one per line starting with "-".
+Keep it short.
 
-Return JSON only:
-{{
-  "passed": true/false,
-  "issues": ["issue 1", "issue 2"],
-  "verdict": "one sentence summary"
-}}
-
-Chapter text:
+Chapter:
 {chapter_text[:4000]}"""
 
     response = client.messages.create(
         model=REVIEW_MODEL,
-        max_tokens=500,
+        max_tokens=400,
         messages=[{"role": "user", "content": prompt}]
     )
     raw = response.content[0].text.strip()
-    raw = re.sub(r"^```(?:json)?\n?", "", raw)
-    raw = re.sub(r"\n?```$", "", raw)
-    result = json.loads(raw)
-    result["text"] = chapter_text
-    return result
+    lines = raw.splitlines()
+    passed = lines[0].strip().upper().startswith("PASS")
+    issues = [l.lstrip("- ").strip() for l in lines[1:] if l.strip().startswith("-")]
+    verdict = " ".join(issues[:2]) if issues else "OK"
+    return {"passed": passed, "issues": issues, "verdict": verdict, "text": chapter_text}
 
 
 def fix_chapter(chapter_text: str, issues: list[str], chapter_title: str) -> str:
@@ -202,7 +198,12 @@ def generate_manuscript(book: dict, output_dir: Path) -> Path:
     # Assemble full manuscript
     manuscript_parts = [f"# {book['title']}\n\n*{book['subtitle']}*\n\n---\n"]
     for ch in chapters:
-        manuscript_parts.append(f"\n# Chapter {ch['number']}: {ch['title']}\n\n{ch['text']}\n")
+        # Strip any leading title line the LLM may have written to avoid duplication
+        lines = ch['text'].split('\n')
+        while lines and (lines[0].startswith('#') or lines[0].strip() == ''):
+            lines.pop(0)
+        body = '\n'.join(lines)
+        manuscript_parts.append(f"\n# Chapter {ch['number']}: {ch['title']}\n\n{body}\n")
 
     manuscript_text = "\n".join(manuscript_parts)
     manuscript_path = output_dir / "manuscript.md"

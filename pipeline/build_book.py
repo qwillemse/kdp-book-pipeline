@@ -5,13 +5,15 @@ Output: 6x9 inch PDF, print-ready.
 
 import json
 import re
+import textwrap
 from pathlib import Path
-from PIL import Image as PILImage
+from PIL import Image as PILImage, ImageDraw, ImageFont
 
 from reportlab.lib.pagesizes import inch
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.lib import colors
+from typing import Optional
 from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Image, PageBreak,
     HRFlowable, KeepTogether
@@ -112,25 +114,30 @@ def parse_markdown(text: str, styles: dict) -> list:
     for line in text.split("\n"):
         line = line.rstrip()
 
-        if line.startswith("## "):
+        if line.startswith("### "):
+            flowables.append(Spacer(1, 4))
+            flowables.append(Paragraph(line[4:], styles["section_header"]))
+        elif line.startswith("## "):
             flowables.append(Spacer(1, 6))
             flowables.append(Paragraph(line[3:], styles["section_header"]))
         elif line.startswith("# "):
-            # Chapter title — handled separately, skip here
+            # Chapter title — handled separately by build_ebook_pdf, skip
             pass
-        elif line.startswith("**") and line.endswith("**") and len(line) > 4:
-            clean = line[2:-2]
-            flowables.append(Paragraph(f"<b>{clean}</b>", styles["body"]))
         elif line.startswith("- ") or line.startswith("* "):
             item = line[2:]
             item = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", item)
             flowables.append(Paragraph(f"• {item}", styles["body"]))
-        elif line.strip() == "" or line.strip() == "---":
+        elif re.match(r"^\d+\. ", line):
+            item = re.sub(r"^\d+\. ", "", line)
+            item = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", item)
+            num = line.split(".")[0]
+            flowables.append(Paragraph(f"{num}. {item}", styles["body"]))
+        elif line.strip() in ("", "---"):
             flowables.append(Spacer(1, 6))
         else:
             if line.strip():
-                # Inline bold
                 formatted = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", line)
+                formatted = re.sub(r"\*([^*]+)\*", r"<i>\1</i>", formatted)
                 flowables.append(Paragraph(formatted, styles["body"]))
 
     return flowables
@@ -144,9 +151,12 @@ def parse_manuscript(manuscript_path: Path) -> list[dict]:
 
     for line in text.split("\n"):
         if line.startswith("# Chapter "):
+            title = line[2:].strip()
+            # Skip if same title as current chapter (LLM repeated the heading)
+            if current and current["title"] == title:
+                continue
             if current:
                 chapters.append(current)
-            title = line[2:].strip()
             current = {"title": title, "lines": []}
         elif current is not None:
             current["lines"].append(line)
@@ -158,6 +168,70 @@ def parse_manuscript(manuscript_path: Path) -> list[dict]:
         ch["text"] = "\n".join(ch["lines"])
 
     return chapters
+
+
+def build_cover_image(book: dict, raw_cover_path: Path, output_dir: Path) -> Path:
+    """Composite title + author text onto the raw cover image. Returns path to finished cover."""
+    out_path = output_dir / "cover.jpg"
+    img = PILImage.open(raw_cover_path).convert("RGB")
+    w, h = img.size
+
+    draw = ImageDraw.Draw(img)
+
+    # Semi-transparent dark overlay at the bottom third for text legibility
+    overlay = PILImage.new("RGBA", img.size, (0, 0, 0, 0))
+    ov_draw = ImageDraw.Draw(overlay)
+    ov_draw.rectangle([(0, int(h * 0.55)), (w, h)], fill=(0, 0, 0, 180))
+    img = PILImage.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
+    draw = ImageDraw.Draw(img)
+
+    # Use default PIL font (no external font needed)
+    try:
+        from PIL import ImageFont
+        title_font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", size=int(w * 0.07))
+        subtitle_font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", size=int(w * 0.038))
+        author_font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", size=int(w * 0.04))
+    except Exception:
+        title_font = ImageFont.load_default()
+        subtitle_font = title_font
+        author_font = title_font
+
+    # Wrap title to fit width
+    title_lines = textwrap.wrap(book["title"], width=22)
+    line_h = int(w * 0.085)
+    total_title_h = len(title_lines) * line_h
+    y = int(h * 0.60)
+
+    for line in title_lines:
+        bbox = draw.textbbox((0, 0), line, font=title_font)
+        text_w = bbox[2] - bbox[0]
+        x = (w - text_w) // 2
+        # Drop shadow
+        draw.text((x + 2, y + 2), line, font=title_font, fill=(0, 0, 0, 180))
+        draw.text((x, y), line, font=title_font, fill=(255, 255, 255))
+        y += line_h
+
+    # Subtitle
+    if book.get("subtitle"):
+        sub_lines = textwrap.wrap(book["subtitle"], width=35)
+        y += int(w * 0.02)
+        for line in sub_lines:
+            bbox = draw.textbbox((0, 0), line, font=subtitle_font)
+            text_w = bbox[2] - bbox[0]
+            x = (w - text_w) // 2
+            draw.text((x, y), line, font=subtitle_font, fill=(210, 210, 210))
+            y += int(w * 0.048)
+
+    # Author at bottom
+    author_text = book["author"]
+    bbox = draw.textbbox((0, 0), author_text, font=author_font)
+    text_w = bbox[2] - bbox[0]
+    x = (w - text_w) // 2
+    draw.text((x, h - int(w * 0.10)), author_text, font=author_font, fill=(180, 180, 180))
+
+    img.save(out_path, "JPEG", quality=95)
+    print(f"  Cover image: {out_path}")
+    return out_path
 
 
 def build_cover_page(book: dict, styles: dict) -> list:
@@ -180,15 +254,14 @@ def build_toc(chapters: list[dict], styles: dict) -> list:
         Paragraph("Contents", styles["toc_title"]),
         Spacer(1, 0.1 * inch),
     ]
-    for ch in chapters:
-        # Strip "Chapter N: " prefix for cleaner TOC display
+    for i, ch in enumerate(chapters, 1):
         display = re.sub(r"^Chapter \d+: ", "", ch["title"])
-        flowables.append(Paragraph(display, styles["toc_entry"]))
+        flowables.append(Paragraph(f"{i}.  {display}", styles["toc_entry"]))
     flowables.append(PageBreak())
     return flowables
 
 
-def insert_interior_image(interior_images: list, chapter_num: int) -> Image | None:
+def insert_interior_image(interior_images: list, chapter_num: int) -> Optional[Image]:
     for img in interior_images:
         if img["chapter"] == chapter_num:
             try:
@@ -220,6 +293,11 @@ def build_ebook_pdf(book: dict, output_dir: Path, image_paths: dict) -> Path:
         title=book["title"],
         author=book["author"],
     )
+
+    # Build finished cover image (raw + text overlay)
+    raw_cover = image_paths.get("cover_raw")
+    if raw_cover and Path(raw_cover).exists():
+        build_cover_image(book, Path(raw_cover), output_dir)
 
     story = []
     story += build_cover_page(book, styles)
