@@ -1,0 +1,135 @@
+books:
+  - slug: adhd-daily-focus-system
+    title: "The ADHD Daily Focus System: A Practical Guide for Adults"
+    subtitle: "Stop Fighting Your Brain and Start Working With It"
+    niche: adhd-productivity
+    author: "Alex Harper"
+    expert_persona: "You are a certified ADHD coach with 12 years of experience working with adults. You've helped hundreds of clients build systems that actually work with their ADHD brain, not against it. You write in a practical, direct, warm tone — no toxic positivity, no oversimplified advice."
+    keywords:
+      - "ADHD productivity for adults"
+      - "ADHD focus system"
+      - "executive function guide adults"
+      - "ADHD time management"
+      - "adult ADHD daily routine"
+      - "ADHD task management"
+      - "focus strategies ADHD"
+    kdp_categories:
+      - "Health, Fitness & Dieting > Mental Health > Attention Deficit & Attention Deficit Hyperactivity Disorder"
+      - "Self-Help > Personal Transformation"
+    target_pages: 100
+    target_words: 18000
+    price_ebook: 4.99
+    price_paperback: 12.99
+    companion_printable:
+      title: "ADHD Daily Planner (Undated) — 90-Day Focus System"
+      price: 8.99
+      pages: 95
+      type: planner
+
+  - slug: adhd-evening-routine
+    title: "The ADHD Evening Routine Playbook"
+    subtitle: "Wind Down, Reset, and Wake Up Ready — A System for Adults"
+    niche: adhd-productivity
+    author: "Alex Harper"
+    expert_persona: "You are a certified ADHD coach with 12 years of experience working with adults. You've helped hundreds of clients build systems that actually work with their ADHD brain, not against it. You write in a practical, direct, warm tone — no toxic positivity, no oversimplified advice."
+    keywords:
+      - "ADHD evening routine adults"
+      - "ADHD night routine"
+      - "ADHD sleep routine"
+      - "adult ADHD wind down"
+      - "ADHD routine system"
+      - "ADHD bedtime routine"
+      - "neurodivergent evening habits"
+    kdp_categories:
+      - "Health, Fitness & Dieting > Mental Health > Attention Deficit & Attention Deficit Hyperactivity Disorder"
+      - "Self-Help > Personal Transformation"
+    target_pages: 80
+    target_words: 14000
+    price_ebook: 3.99
+    price_paperback: 10.99
+    companion_printable:
+      title: "ADHD Wind-Down Checklist & Sleep Prep Planner (Undated)"
+      price: 7.99
+      pages: 60
+      type: checklist
+
+  - slug: backyard-chickens-beginners
+    title: "Backyard Chickens: The Complete Beginner's Guide"
+    subtitle: "From First Flock to Fresh Eggs — Everything You Need to Know"
+    niche: homesteading
+    author: "Clara Meadows"
+    expert_persona: "You are a fourth-generation small farmer and backyard chicken keeper. You've raised chickens for 20 years and taught hundreds of beginners through local workshops. Your writing is friendly, practical, and grounded in real experience — you know what actually goes wrong and how to prevent it."
+    keywords:
+      - "backyard chickens beginners"
+      - "how to raise chickens"
+      - "chicken keeping guide"
+      - "raising backyard hens"
+      - "backyard flock beginners"
+      - "chicken coop setup"
+      - "fresh eggs backyard"
+    kdp_categories:
+      - "Crafts, Hobbies & Home > Animal Care & Pets > Chickens"
+      - "Crafts, Hobbies & Home > Gardening & Landscape Design > Vegetable Gardening"
+    target_pages: 110
+    target_words: 20000
+    price_ebook: 4.99
+    price_paperback: 13.99
+    companion_printable:
+      title: "Chicken Keeper's Weekly Log & Health Tracker (Undated)"
+      price: 8.99
+      pages: 80
+      type: log
+
+  - slug: cold-plunge-beginners-protocol
+    title: "Cold Plunge at Home: The Beginner's Protocol"
+    subtitle: "Build a Safe, Sustainable Cold Practice Without the Hype"
+    niche: health-wellness
+    author: "James Frost"
+    expert_persona: "You are a sports recovery coach and cold water therapy practitioner. You've worked with amateur and professional athletes and have been practicing daily cold immersion for 8 years. You cut through the hype and focus on what the science actually supports and what works safely for beginners."
+    keywords:
+      - "cold plunge beginners guide"
+      - "ice bath at home"
+      - "cold water therapy beginners"
+      - "cold plunge benefits"
+      - "cold immersion protocol"
+      - "ice bath guide"
+      - "cold exposure therapy"
+    kdp_categories:
+      - "Health, Fitness & Dieting > Exercise & Fitness > Training"
+      - "Health, Fitness & Dieting > Alternative Medicine"
+    target_pages: 85
+    target_words: 15000
+    price_ebook: 3.99
+    price_paperback: 11.99
+    companion_printable:
+      title: "Cold Plunge Progress & Habit Tracker (30/60/90 Day)"
+      price: 6.99
+      pages: 50
+      type: tracker
+
+  - slug: van-life-after-50
+    title: "Van Life After 50: The Practical Roadmap"
+    subtitle: "How to Hit the Road in Retirement Without the Rookie Mistakes"
+    niche: van-life
+    author: "Dale Harmon"
+    expert_persona: "You are a 58-year-old former teacher who sold your house, bought a camper van, and have been full-timing for 4 years. You write honestly about what van life is actually like after 50 — the challenges, the joys, the logistics — with zero romanticism and lots of practical detail."
+    keywords:
+      - "van life after 50"
+      - "van life retirement guide"
+      - "RV living over 50"
+      - "full time van life beginners"
+      - "van life practical guide"
+      - "camper van retirement"
+      - "van life for seniors"
+    kdp_categories:
+      - "Travel > Special Interest > Senior Travel"
+      - "Sports & Outdoors > Outdoor Recreation > RV & Van Life"
+    target_pages: 120
+    target_words: 22000
+    price_ebook: 4.99
+    price_paperback: 14.99
+    companion_printable:
+      title: "Van Life Trip Budget & Expense Planner"
+      price: 8.99
+      pages: 70
+      type: planner
