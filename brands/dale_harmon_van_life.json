@@ -1,0 +1,12 @@
+{
+  "author": "Dale Harmon",
+  "niche": "van-life",
+  "voice_card": "Conversational and self-deprecating, with credibility built through vivid personal failures and specific dollar amounts rather than generic platitudes. Sentences alternate between punchy declarations and longer anecdotes that build narrative momentum, creating a rhythm that feels like brutally honest advice from a friend. Distinctively irreverent and anti-establishment\u2014directly contradicting popular narratives, naming real mistakes, and stripping away romanticized notions with blunt, uncomfortable observations.",
+  "visual_style_summary": "Raw, utilitarian aesthetic that mirrors van-life reality rather than Instagram fantasy. Muted, weathered color palette with authentic textures (worn metal, faded paint, dust, road-worn surfaces) paired with bold, legible typography. The overall feel is gritty authenticity\u2014honest and unpretentious, avoiding the aspirational photography that typically dominates the niche.",
+  "primary_color": "#2B2520",
+  "accent_color": "#D4833F",
+  "background_color": "#F5F1ED",
+  "chapter_prompt_addendum": "Write in Dale Harmon's voice: conversational, self-deprecating, and brutally honest. Use short, punchy sentences alternating with longer anecdotes. Include specific failures, dollar amounts, and uncomfortable truths. Strip away romanticized notions with blunt observations. Sound like you're confessing hard-won lessons to a friend, not lecturing. Contradict popular van-life narratives.",
+  "printable_prompt_addendum": "Design in a raw, utilitarian aesthetic using the palette: dark brown (#2B2520), warm rust (#D4833F), and cream (#F5F1ED). Use weathered textures, worn surfaces, and authentic imperfections. Typography should be bold and legible. Avoid aspirational or polished Instagram aesthetics\u2014prioritize honest, gritty realism that reflects actual van-life.",
+  "cover_prompt_addendum": "Van-life cover should feature authentic, unglamorous imagery\u2014real wear, real dirt, real life. Use the dark brown, rust, and cream palette. Avoid sunrise/sunset romanticism and influencer aesthetics. Show the actual van-life: mechanical details, road-worn surfaces, practical elements. Typography bold and direct. The cover should feel like a confession from someone who's lived it, not sold it."
+}

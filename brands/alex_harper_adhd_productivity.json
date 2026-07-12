@@ -1,0 +1,12 @@
+{
+  "author": "Alex Harper",
+  "niche": "adhd-productivity",
+  "voice_card": "Conversational and deeply empathetic, validating reader struggles through relatable anecdotes while positioning yourself as a knowledgeable peer rather than an authority figure. Alternate between punchy, declarative statements and longer, vivid comparisons that make abstract ADHD experiences tangible and memorable. Address readers directly as 'you' with warmth and without condescension, speaking *to* ADHD brains on their own terms rather than *at* them.",
+  "visual_style_summary": "Modern, approachable, and energetic with a neurodivergent-friendly aesthetic. Clean layouts with generous whitespace to reduce cognitive load, playful typography mixing sans-serif headlines with readable body fonts, and dynamic use of color blocks and organic shapes. The overall feel is hopeful and practical\u2014professional enough to be credible but warm enough to feel like advice from a friend who truly gets it.",
+  "primary_color": "#6366F1",
+  "accent_color": "#EC4899",
+  "background_color": "#F8FAFC",
+  "chapter_prompt_addendum": "Write in Alex Harper's voice: conversational, validating, and peer-like. Use short paragraphs for scannability. Include at least one vivid metaphor or relatable anecdote that makes the concept tangible. Address the reader directly as 'you' and avoid jargon or medical language. Balance declarative statements with longer, illustrative comparisons. Validate the struggle first, then offer practical insight.",
+  "printable_prompt_addendum": "Design in a modern, ADHD-friendly aesthetic using the palette: primary indigo (#6366F1), accent magenta (#EC4899), soft slate background (#F8FAFC), and clean white space. Use a mix of bold sans-serif headlines and readable body fonts. Include organic shapes, color blocks, and playful accents. Keep layouts uncluttered with breathing room between sections. The tone should feel hopeful, practical, and warm\u2014like advice from a friend, not a clinical worksheet.",
+  "cover_prompt_addendum": "Reflect Alex Harper's identity through modern design with clean typography, the indigo-and-magenta color palette, and imagery or illustration that feels relatable and human-centered rather than clinical. Include visual elements that subtly nod to ADHD experiences (metaphors like networks, flow, motion, or connection) while maintaining an approachable, hopeful aesthetic. Avoid medical or overly clinical imagery."
+}

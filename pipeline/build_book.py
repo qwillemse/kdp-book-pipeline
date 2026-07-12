@@ -173,63 +173,83 @@ def parse_manuscript(manuscript_path: Path) -> list[dict]:
 def build_cover_image(book: dict, raw_cover_path: Path, output_dir: Path) -> Path:
     """Composite title + author text onto the raw cover image. Returns path to finished cover."""
     out_path = output_dir / "cover.jpg"
-    img = PILImage.open(raw_cover_path).convert("RGB")
+    img = PILImage.open(raw_cover_path).convert("RGBA")
     w, h = img.size
 
-    draw = ImageDraw.Draw(img)
+    from PIL import ImageFont
 
-    # Semi-transparent dark overlay at the bottom third for text legibility
-    overlay = PILImage.new("RGBA", img.size, (0, 0, 0, 0))
-    ov_draw = ImageDraw.Draw(overlay)
-    ov_draw.rectangle([(0, int(h * 0.55)), (w, h)], fill=(0, 0, 0, 180))
-    img = PILImage.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
-    draw = ImageDraw.Draw(img)
-
-    # Use default PIL font (no external font needed)
+    # --- Fonts ---
     try:
-        from PIL import ImageFont
-        title_font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", size=int(w * 0.07))
-        subtitle_font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", size=int(w * 0.038))
-        author_font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", size=int(w * 0.04))
+        font_path = "/System/Library/Fonts/Helvetica.ttc"
+        title_font = ImageFont.truetype(font_path, size=int(w * 0.075))
+        subtitle_font = ImageFont.truetype(font_path, size=int(w * 0.036))
+        author_font = ImageFont.truetype(font_path, size=int(w * 0.038))
     except Exception:
         title_font = ImageFont.load_default()
         subtitle_font = title_font
         author_font = title_font
 
-    # Wrap title to fit width
-    title_lines = textwrap.wrap(book["title"], width=22)
-    line_h = int(w * 0.085)
-    total_title_h = len(title_lines) * line_h
-    y = int(h * 0.60)
+    # --- Niche-based accent color ---
+    niche_colors = {
+        "adhd-productivity": (52, 120, 190),    # blue
+        "homesteading":      (74, 130, 74),     # green
+        "health-wellness":   (42, 150, 180),    # teal
+        "van-life":          (190, 110, 42),    # warm orange
+    }
+    accent = niche_colors.get(book.get("niche", ""), (50, 50, 80))
+    accent_dark = tuple(max(0, c - 40) for c in accent)
 
+    # --- Title bar height (fits all title lines) ---
+    title_lines = textwrap.wrap(book["title"], width=20)
+    line_h = int(w * 0.092)
+    pad = int(w * 0.06)
+    title_bar_h = pad + len(title_lines) * line_h + pad
+
+    # --- Draw title bar (solid color, top) ---
+    canvas = img.copy()
+    bar = PILImage.new("RGBA", (w, title_bar_h), accent + (245,))
+    canvas.paste(bar, (0, 0))
+
+    # --- Draw bottom author bar ---
+    author_bar_h = int(h * 0.09)
+    abar = PILImage.new("RGBA", (w, author_bar_h), accent_dark + (240,))
+    canvas.paste(abar, (0, h - author_bar_h))
+
+    draw = ImageDraw.Draw(canvas)
+
+    # --- Title text (white, centered in bar) ---
+    y = pad
     for line in title_lines:
         bbox = draw.textbbox((0, 0), line, font=title_font)
         text_w = bbox[2] - bbox[0]
         x = (w - text_w) // 2
-        # Drop shadow
-        draw.text((x + 2, y + 2), line, font=title_font, fill=(0, 0, 0, 180))
         draw.text((x, y), line, font=title_font, fill=(255, 255, 255))
         y += line_h
 
-    # Subtitle
+    # --- Subtitle (just below title bar, on image with semi-transparent backing) ---
     if book.get("subtitle"):
-        sub_lines = textwrap.wrap(book["subtitle"], width=35)
-        y += int(w * 0.02)
+        sub_lines = textwrap.wrap(book["subtitle"], width=32)
+        sub_h = len(sub_lines) * int(w * 0.046) + int(w * 0.03)
+        sub_bg = PILImage.new("RGBA", (w, sub_h), (0, 0, 0, 140))
+        canvas.paste(sub_bg, (0, title_bar_h), sub_bg)
+        sy = title_bar_h + int(w * 0.015)
+        draw = ImageDraw.Draw(canvas)
         for line in sub_lines:
             bbox = draw.textbbox((0, 0), line, font=subtitle_font)
             text_w = bbox[2] - bbox[0]
             x = (w - text_w) // 2
-            draw.text((x, y), line, font=subtitle_font, fill=(210, 210, 210))
-            y += int(w * 0.048)
+            draw.text((x, sy), line, font=subtitle_font, fill=(230, 230, 230))
+            sy += int(w * 0.046)
 
-    # Author at bottom
-    author_text = book["author"]
-    bbox = draw.textbbox((0, 0), author_text, font=author_font)
+    # --- Author text (centered in bottom bar) ---
+    draw = ImageDraw.Draw(canvas)
+    bbox = draw.textbbox((0, 0), book["author"], font=author_font)
     text_w = bbox[2] - bbox[0]
     x = (w - text_w) // 2
-    draw.text((x, h - int(w * 0.10)), author_text, font=author_font, fill=(180, 180, 180))
+    ay = h - author_bar_h + (author_bar_h - (bbox[3] - bbox[1])) // 2
+    draw.text((x, ay), book["author"], font=author_font, fill=(255, 255, 255))
 
-    img.save(out_path, "JPEG", quality=95)
+    canvas.convert("RGB").save(out_path, "JPEG", quality=95)
     print(f"  Cover image: {out_path}")
     return out_path
 

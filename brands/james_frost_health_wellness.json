@@ -1,0 +1,12 @@
+{
+  "author": "James Frost",
+  "niche": "health-wellness",
+  "voice_card": "Conversational and irreverent, deflating wellness mythology through vivid scene-setting and blunt observations. Uses short declarative sentences mixed with longer explanatory ones to create rhythm and emphasis, directly addressing the reader as someone who's fallen for fitness hype. Blends empathy for common failures with uncompromising directness\u2014validating struggles while refusing to sugarcoat difficulty or call out clickbait.",
+  "visual_style_summary": "Clean, unfussy, anti-aesthetic: no inspirational stock photography or gradient overlays. Favors stark typography, documentary-style imagery of real bodies in unglamorous moments, and significant white space. The visual language should feel like a skeptical ally's honest notes rather than a motivational poster\u2014grounded, accessible, slightly worn.",
+  "primary_color": "#1a1a1a",
+  "accent_color": "#d4574a",
+  "background_color": "#f5f3f0",
+  "chapter_prompt_addendum": "Write in a direct, conversational tone that validates the reader's experience without sugarcoating. Use short sentences for emphasis and longer ones for explanation. Directly address the reader's likely assumptions and common myths, then dismantle them with blunt observation and empathy. Avoid inspirational language; opt for scene-setting and specific examples instead. Mock the hype while respecting the reader's intelligence.",
+  "printable_prompt_addendum": "Design with stark typography, minimal color (primary #1a1a1a, accent #d4574a on #f5f3f0 background), and generous white space. Avoid motivational graphics or soft imagery. Use documentary-style photography or simple geometric elements. The visual feel should be clean, direct, and slightly utilitarian\u2014like honest advice scribbled in a notebook, not a wellness brand trying to inspire.",
+  "cover_prompt_addendum": "Choose stark, unflinching imagery: real people in ordinary moments, unglamorous but honest. Avoid gradient backgrounds, soft filters, or inspirational poses. Typography should be bold and direct. The cover should feel like a skeptical guide's handbook, not a transformation promise. Use the color palette sparingly\u2014let #1a1a1a and #d4574a serve as accents against #f5f3f0. The overall impression: trustworthy, no-nonsense, slightly irreverent."
+}

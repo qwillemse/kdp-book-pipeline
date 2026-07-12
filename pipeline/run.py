@@ -1,11 +1,14 @@
 """
-Main runner: python pipeline/run.py --book <slug> [--skip-images] [--skip-generate]
+Main runner: python pipeline/run.py --book <slug> [options]
 
 Steps:
-  1. generate manuscript (outline + chapters + verification)
-  2. generate images (cover + interior)
-  3. build ebook PDF
-  4. build printable PDF
+  1. Generate manuscript (outline + chapters + verification)
+  2. Generate images (cover + interior)
+  3. Build ebook PDF
+  4. Generate metadata (KDP copy)
+  5. Extract/load brand (style consistency)
+
+Skipped by default (use --printable / --listing-photos to enable):
 """
 
 import argparse
@@ -20,7 +23,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from pipeline.generate import generate_manuscript
 from pipeline.images import generate_images
 from pipeline.build_book import build_ebook_pdf
-from pipeline.build_printable import build_printable_pdf
+from pipeline.build_printable import build_printable_pdf, rerender_pdf
+from pipeline.metadata import generate_metadata
+from pipeline.branding import extract_and_save_brand, brand_context_for_prompts
+from pipeline.listing_photos import generate_listing_photos
 
 
 def load_book(slug: str) -> dict:
@@ -36,27 +42,50 @@ def load_book(slug: str) -> dict:
 def main():
     parser = argparse.ArgumentParser(description="Generate and build a book.")
     parser.add_argument("--book", required=True, help="Book slug from books.yaml")
-    parser.add_argument("--skip-generate", action="store_true", help="Skip manuscript generation (use existing)")
-    parser.add_argument("--skip-images", action="store_true", help="Skip image generation (use existing)")
+    parser.add_argument("--skip-generate", action="store_true", help="Skip manuscript generation")
+    parser.add_argument("--skip-images", action="store_true", help="Skip cover + interior image generation")
+    parser.add_argument("--skip-metadata", action="store_true", help="Skip metadata generation")
+    parser.add_argument("--printable", action="store_true", help="Build printable PDF (skipped by default)")
+    parser.add_argument("--listing-photos", action="store_true", help="Generate listing photos via Ideogram (skipped by default)")
+    parser.add_argument("--test-printable", action="store_true", help="Render only 3 printable pages (fast test)")
+    parser.add_argument("--rerender-printable", action="store_true", help="Re-render printable from existing spec (no API calls)")
     args = parser.parse_args()
 
     book = load_book(args.book)
+    if args.test_printable:
+        book = dict(book)
+        book["companion_printable"] = dict(book["companion_printable"])
+        book["companion_printable"]["pages"] = 3
     output_dir = Path("output") / book["slug"]
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    # Load existing brand context (empty strings if first book in this niche)
+    brand_ctx = brand_context_for_prompts(book)
+
     print(f"\n{'='*60}")
     print(f"Book: {book['title']}")
+    print(f"Author: {book['author']}")
     print(f"Output: {output_dir}")
+    if brand_ctx["chapter_addendum"]:
+        print(f"Brand: loaded existing brand for {book['author']} / {book['niche']}")
     print(f"{'='*60}\n")
 
-    # Step 1: Generate manuscript
-    if not args.skip_generate:
-        print("[1/4] Generating manuscript...")
-        generate_manuscript(book, output_dir)
-    else:
-        print("[1/4] Skipping manuscript generation (--skip-generate)")
+    total_steps = 5
+    step = 0
 
-    # Load outline for image prompt generation
+    def step_header(label: str) -> None:
+        nonlocal step
+        step += 1
+        print(f"\n[{step}/{total_steps}] {label}")
+
+    # Step 1: Generate manuscript
+    step_header("Generating manuscript...")
+    if not args.skip_generate:
+        generate_manuscript(book, output_dir, brand_addendum=brand_ctx["chapter_addendum"])
+    else:
+        print("  Skipped (--skip-generate)")
+
+    # Load outline (needed for image prompts)
     outline_path = output_dir / "outline.json"
     if outline_path.exists():
         with open(outline_path) as f:
@@ -64,12 +93,13 @@ def main():
     else:
         outline = [{"number": i, "title": f"Chapter {i}"} for i in range(1, 8)]
 
-    # Step 2: Generate images
+    # Step 2: Generate cover + interior images
+    wants_interior = book.get("interior_images", True)
+    step_header(f"Generating images (interior_images={wants_interior})...")
     if not args.skip_images:
-        print("\n[2/4] Generating images...")
         image_paths = generate_images(book, outline, output_dir)
     else:
-        print("[2/4] Skipping image generation (--skip-images)")
+        print("  Skipped (--skip-images)")
         images_dir = output_dir / "images"
         image_paths = {
             "cover_raw": images_dir / "cover_raw.jpg" if (images_dir / "cover_raw.jpg").exists() else None,
@@ -77,18 +107,43 @@ def main():
         }
 
     # Step 3: Build ebook PDF
-    print("\n[3/4] Building ebook PDF...")
+    step_header("Building ebook PDF...")
     build_ebook_pdf(book, output_dir, image_paths)
 
-    # Step 4: Build printable PDF
-    print("\n[4/4] Building printable PDF...")
-    build_printable_pdf(book, output_dir)
+    # Step 4: Generate metadata
+    step_header("Generating KDP metadata...")
+    if not args.skip_metadata:
+        generate_metadata(book, output_dir)
+    else:
+        print("  Skipped (--skip-metadata)")
+
+    # Step 5: Extract + save brand
+    step_header("Extracting brand identity...")
+    extract_and_save_brand(book, output_dir)
+
+    # Optional: Build printable PDF
+    if args.rerender_printable:
+        print("\n[optional] Re-rendering printable from existing spec...")
+        rerender_pdf(output_dir / "printable_spec.json", output_dir / "printable.pdf", book)
+    elif args.printable or args.test_printable:
+        count = book.get("companion_printable", {}).get("pages", 8)
+        if args.test_printable:
+            count = 3
+        print(f"\n[optional] Building printable PDF ({count} pages)...")
+        build_printable_pdf(book, output_dir, brand_addendum=brand_ctx["printable_addendum"])
+
+    # Optional: Generate listing photos
+    if args.listing_photos:
+        print("\n[optional] Generating listing photos...")
+        generate_listing_photos(book, output_dir)
 
     print(f"\n{'='*60}")
     print(f"Done! Output in: {output_dir}/")
-    print(f"  ebook.pdf      → upload to KDP")
-    print(f"  printable.pdf  → upload to Etsy")
-    print(f"  cover_raw.jpg  → use for KDP cover + Etsy thumbnail")
+    print(f"")
+    print(f"  KDP upload:")
+    print(f"    ebook.pdf          → manuscript")
+    print(f"    images/cover.jpg   → cover image")
+    print(f"    metadata.md        → copy-paste guide")
     print(f"{'='*60}\n")
 
 
